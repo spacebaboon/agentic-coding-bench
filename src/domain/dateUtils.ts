@@ -1,34 +1,55 @@
 /**
- * Date and time helpers, built on Day.js.
+ * Date and time helpers, built on Temporal.
  *
  * Everything in the domain stores instants as UTC ISO strings; these helpers
  * convert to and from the event's IANA timezone for display and for the
  * `datetime-local` form inputs.
  */
-import dayjs from 'dayjs'
-import type { Dayjs } from 'dayjs'
-import utc from 'dayjs/plugin/utc'
-import timezone from 'dayjs/plugin/timezone'
-import duration from 'dayjs/plugin/duration'
+import { Temporal } from '@js-temporal/polyfill'
 
-dayjs.extend(utc)
-dayjs.extend(timezone)
-dayjs.extend(duration)
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** Format used by `<input type="datetime-local">`. */
-const LOCAL_INPUT_FORMAT = 'YYYY-MM-DDTHH:mm'
+export function parseIso(iso: string): Temporal.Instant {
+  return Temporal.Instant.from(iso)
+}
 
-export function parseIso(iso: string): Dayjs {
-  return dayjs(iso)
+export function parseInstant(value: Date | string): Temporal.Instant {
+  return Temporal.Instant.from(value instanceof Date ? value.toISOString() : value)
+}
+
+function zonedDateTime(iso: string, tz: string): Temporal.ZonedDateTime {
+  return parseIso(iso).toZonedDateTimeISO(tz)
+}
+
+function pad(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+function formatDate(value: Temporal.ZonedDateTime): string {
+  return `${WEEKDAYS[value.dayOfWeek - 1]}, ${MONTHS[value.month - 1]} ${value.day}, ${value.year}`
+}
+
+function formatShortDateTime(value: Temporal.ZonedDateTime): string {
+  return `${MONTHS[value.month - 1]} ${value.day}, ${formatTimeParts(value)}`
+}
+
+function formatTimeParts(value: Temporal.ZonedDateTime): string {
+  return `${pad(value.hour)}:${pad(value.minute)}`
+}
+
+function isSameDate(a: Temporal.ZonedDateTime, b: Temporal.ZonedDateTime): boolean {
+  return a.year === b.year && a.month === b.month && a.day === b.day
 }
 
 /** A long, human-readable date/time in the given zone. */
 export function formatDateTime(iso: string, tz: string): string {
-  return dayjs(iso).tz(tz).format('ddd, MMM D, YYYY · HH:mm')
+  const value = zonedDateTime(iso, tz)
+  return `${formatDate(value)} · ${formatTimeParts(value)}`
 }
 
 export function formatTime(iso: string, tz: string): string {
-  return dayjs(iso).tz(tz).format('HH:mm')
+  return formatTimeParts(zonedDateTime(iso, tz))
 }
 
 /**
@@ -36,22 +57,24 @@ export function formatTime(iso: string, tz: string): string {
  * the same calendar day in the event's zone.
  */
 export function formatDateRange(startIso: string, endIso: string, tz: string): string {
-  const start = dayjs(startIso).tz(tz)
-  const end = dayjs(endIso).tz(tz)
-  if (start.isSame(end, 'day')) {
-    return `${start.format('ddd, MMM D, YYYY')} · ${start.format('HH:mm')}–${end.format('HH:mm')}`
+  const start = zonedDateTime(startIso, tz)
+  const end = zonedDateTime(endIso, tz)
+  if (isSameDate(start, end)) {
+    return `${formatDate(start)} · ${formatTimeParts(start)}–${formatTimeParts(end)}`
   }
-  return `${start.format('MMM D, HH:mm')} – ${end.format('MMM D, HH:mm')}`
+  return `${formatShortDateTime(start)} – ${formatShortDateTime(end)}`
 }
 
 /** Calendar date key (YYYY-MM-DD) for an instant, evaluated in a timezone. */
 export function toDateKey(iso: string, tz: string): string {
-  return dayjs(iso).tz(tz).format('YYYY-MM-DD')
+  return zonedDateTime(iso, tz).toPlainDate().toString()
 }
 
 /** Event length in whole minutes. */
 export function durationMinutes(startIso: string, endIso: string): number {
-  return dayjs(endIso).diff(dayjs(startIso), 'minute')
+  const start = parseIso(startIso)
+  const end = parseIso(endIso)
+  return Math.trunc((end.epochMilliseconds - start.epochMilliseconds) / 60_000)
 }
 
 /** Compact duration label, e.g. "2h", "45m", "1h 30m". */
@@ -65,8 +88,12 @@ export function formatDuration(startIso: string, endIso: string): string {
 }
 
 /** Inclusive instant-range test: `start <= target <= end`. */
-export function isWithinInstantRange(target: Dayjs, start: Dayjs, end: Dayjs): boolean {
-  return !target.isBefore(start) && !target.isAfter(end)
+export function isWithinInstantRange(
+  target: Temporal.Instant,
+  start: Temporal.Instant,
+  end: Temporal.Instant,
+): boolean {
+  return Temporal.Instant.compare(target, start) >= 0 && Temporal.Instant.compare(target, end) <= 0
 }
 
 /** Whether two instants land on the same calendar day in the given zone. */
@@ -76,7 +103,8 @@ export function isSameLocalDay(aIso: string, bIso: string, tz: string): boolean 
 
 /** Convert a UTC instant into a `datetime-local` value in the event's zone. */
 export function toLocalInputValue(iso: string, tz: string): string {
-  return dayjs(iso).tz(tz).format(LOCAL_INPUT_FORMAT)
+  const value = zonedDateTime(iso, tz)
+  return `${value.toPlainDate().toString()}T${formatTimeParts(value)}`
 }
 
 /**
@@ -84,5 +112,8 @@ export function toLocalInputValue(iso: string, tz: string): string {
  * into a UTC ISO instant.
  */
 export function fromLocalInputValue(localValue: string, tz: string): string {
-  return dayjs.tz(localValue, tz).toISOString()
+  return Temporal.PlainDateTime.from(localValue)
+    .toZonedDateTime(tz)
+    .toInstant()
+    .toString({ smallestUnit: 'millisecond' })
 }

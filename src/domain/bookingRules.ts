@@ -5,9 +5,9 @@
  * ends, as long as there are free slots. "Until the event ends" is evaluated as
  * an instant, in the event's own timezone.
  */
-import dayjs from 'dayjs'
+import { Temporal } from '@js-temporal/polyfill'
 import type { BookingStatus, EventRecord } from './eventTypes'
-import { isWithinInstantRange, parseIso, toDateKey } from './dateUtils'
+import { isWithinInstantRange, parseInstant, parseIso, toDateKey } from './dateUtils'
 
 export class BookingError extends Error {
   constructor(message: string) {
@@ -34,7 +34,7 @@ export function getAvailableSlots(event: EventRecord): number {
  * source of truth the list and summary UI render from.
  */
 export function isWithinBookingWindow(event: EventRecord, now: Date | string): boolean {
-  const target = dayjs(now)
+  const target = parseInstant(now)
   const opens = parseIso(event.bookingOpensAt)
   const closes = parseIso(event.endsAt)
   return isWithinInstantRange(target, opens, closes)
@@ -66,13 +66,13 @@ export function assertBookable(event: EventRecord, now: Date | string): void {
     throw new BookingError('event is full')
   }
 
-  const target = dayjs(now)
+  const target = parseInstant(now)
   const opens = parseIso(event.bookingOpensAt)
-  if (target.isBefore(opens)) {
+  if (Temporal.Instant.compare(target, opens) < 0) {
     throw new BookingError('outside booking window')
   }
 
-  const nowKey = toDateKey(target.toISOString(), 'UTC')
+  const nowKey = toDateKey(target.toString(), 'UTC')
   const lastBookableKey = toDateKey(event.startsAt, 'UTC')
   if (nowKey > lastBookableKey) {
     throw new BookingError('outside booking window')
