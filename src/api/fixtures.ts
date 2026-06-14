@@ -1,0 +1,86 @@
+import type { EventRecord } from '../domain/eventTypes'
+
+/**
+ * Seed data for the fake API. The set deliberately mixes:
+ *  - ordinary same-day events (the common case),
+ *  - a full event,
+ *  - a multi-day event,
+ *  - an event that has not opened for booking yet,
+ *  - events that cross midnight / sit on a DST boundary.
+ *
+ * The last group exercises the trickier date handling in the booking rules.
+ */
+export const seedEvents: readonly EventRecord[] = [
+  {
+    id: 'evt-react-perf',
+    title: 'React Performance Workshop',
+    description: 'Profiling, memoisation, and avoiding needless re-renders.',
+    category: 'workshop',
+    startsAt: '2026-06-20T08:00:00.000Z',
+    endsAt: '2026-06-20T16:00:00.000Z',
+    timezone: 'Europe/London',
+    capacity: 30,
+    booked: 12,
+    bookingOpensAt: '2026-05-01T09:00:00.000Z',
+  },
+  {
+    id: 'evt-ts-deep-dive',
+    title: 'TypeScript Deep Dive Webinar',
+    description: 'Conditional types, inference, and the bits people skip.',
+    category: 'webinar',
+    startsAt: '2026-06-18T17:00:00.000Z',
+    endsAt: '2026-06-18T18:30:00.000Z',
+    timezone: 'America/New_York',
+    capacity: 100,
+    booked: 100,
+    bookingOpensAt: '2026-05-15T12:00:00.000Z',
+  },
+  {
+    id: 'evt-design-systems',
+    title: 'Design Systems Conference',
+    description: 'Two days on tokens, theming, and component governance.',
+    category: 'conference',
+    startsAt: '2026-09-10T07:00:00.000Z',
+    endsAt: '2026-09-11T16:00:00.000Z',
+    timezone: 'Europe/Berlin',
+    capacity: 200,
+    booked: 75,
+    bookingOpensAt: '2026-04-01T08:00:00.000Z',
+  },
+  {
+    id: 'evt-release-party',
+    title: 'Late-Night Release Party',
+    description: 'Cross-midnight celebration for the summer release.',
+    category: 'meetup',
+    startsAt: '2026-07-04T23:00:00.000Z',
+    endsAt: '2026-07-05T01:00:00.000Z',
+    timezone: 'Europe/London',
+    capacity: 50,
+    booked: 20,
+    bookingOpensAt: '2026-06-01T09:00:00.000Z',
+  },
+  {
+    id: 'evt-dst-standup',
+    title: 'Spring-Forward Standup',
+    description: 'A late session that runs across the UK DST change.',
+    category: 'meetup',
+    startsAt: '2026-03-28T23:30:00.000Z',
+    endsAt: '2026-03-29T01:30:00.000Z',
+    timezone: 'Europe/London',
+    capacity: 10,
+    booked: 3,
+    bookingOpensAt: '2026-03-01T09:00:00.000Z',
+  },
+  {
+    id: 'evt-early-bird',
+    title: 'Early-Bird Planning Session',
+    description: 'Booking has not opened for this one yet.',
+    category: 'meetup',
+    startsAt: '2026-08-15T09:00:00.000Z',
+    endsAt: '2026-08-15T11:00:00.000Z',
+    timezone: 'Europe/London',
+    capacity: 25,
+    booked: 0,
+    bookingOpensAt: '2026-08-01T09:00:00.000Z',
+  },
+]
