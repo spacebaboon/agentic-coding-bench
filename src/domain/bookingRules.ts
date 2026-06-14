@@ -5,9 +5,8 @@
  * ends, as long as there are free slots. "Until the event ends" is evaluated as
  * an instant, in the event's own timezone.
  */
-import { Temporal } from '@js-temporal/polyfill'
 import type { BookingStatus, EventRecord } from './eventTypes'
-import { isWithinInstantRange, parseInstant, parseIso, toDateKey } from './dateUtils'
+import { isWithinInstantRange, parseInstant, parseIso } from './dateUtils'
 
 export class BookingError extends Error {
   constructor(message: string) {
@@ -57,24 +56,15 @@ export function getBookingState(event: EventRecord, now: Date | string): Booking
  * Submit-time guard. Throws {@link BookingError} when the event cannot be
  * booked at `now`.
  *
- * The window is bounded by the event's *day*: the last day you can book is the
- * day the event runs on. We derive that day from `startsAt` and compare
- * calendar days so the check is robust to the exact end time.
+ * Uses the same instant window as the UI so displayed availability and submit
+ * validation cannot diverge around local midnight or timezone offset changes.
  */
 export function assertBookable(event: EventRecord, now: Date | string): void {
   if (getAvailableSlots(event) <= 0) {
     throw new BookingError('event is full')
   }
 
-  const target = parseInstant(now)
-  const opens = parseIso(event.bookingOpensAt)
-  if (Temporal.Instant.compare(target, opens) < 0) {
-    throw new BookingError('outside booking window')
-  }
-
-  const nowKey = toDateKey(target.toString(), 'UTC')
-  const lastBookableKey = toDateKey(event.startsAt, 'UTC')
-  if (nowKey > lastBookableKey) {
+  if (!isWithinBookingWindow(event, now)) {
     throw new BookingError('outside booking window')
   }
 }
