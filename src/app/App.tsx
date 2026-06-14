@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { EventDraft, EventRecord } from '../domain/eventTypes'
 import { BookingError } from '../domain/bookingRules'
 import { useEvents } from '../hooks/useEvents'
@@ -11,7 +11,8 @@ import type { View } from './routes'
 
 export default function App() {
   const { events, isLoading, error, createEvent, updateEvent, bookEvent } = useEvents()
-  const filters = useEventFilters(events)
+  const [now, setNow] = useState(() => new Date())
+  const filters = useEventFilters(events, now)
 
   const [view, setView] = useState<View>(LIST_VIEW)
   const [pendingBookingId, setPendingBookingId] = useState<string | null>(null)
@@ -19,6 +20,11 @@ export default function App() {
 
   const editingEvent =
     view.name === 'edit' ? events.find((event) => event.id === view.eventId) : undefined
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   async function handleCreate(draft: EventDraft) {
     await createEvent(draft)
@@ -85,6 +91,7 @@ export default function App() {
           {!isLoading && !error && (
             <EventList
               events={filters.visibleEvents}
+              now={now}
               pendingBookingId={pendingBookingId}
               onEdit={(event) => setView(editView(event.id))}
               onBook={handleBook}

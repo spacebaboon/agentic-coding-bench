@@ -136,4 +136,28 @@ describe('EventForm', () => {
     expect(await screen.findByText('Capacity must be at least 1')).toBeTruthy()
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('prevents reducing edited capacity below booked attendees', async () => {
+    const onSubmit = vi.fn()
+    renderWithProviders(
+      <EventForm initialEvent={makeEvent({ capacity: 20, booked: 12 })} onSubmit={onSubmit} />,
+    )
+
+    fillField('Capacity', '11')
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Capacity cannot be below booked attendees')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('shows a form-level error when saving fails', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error('Save failed'))
+    renderWithProviders(<EventForm onSubmit={onSubmit} />)
+
+    fillValidEvent()
+    fireEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save failed')
+    expect(screen.getByRole('button', { name: 'Create event' })).toBeEnabled()
+  })
 })

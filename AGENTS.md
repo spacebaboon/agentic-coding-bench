@@ -11,10 +11,10 @@ Commands:
 - pnpm check
 
 Layout:
-- `src/domain` — types, date helpers (Day.js), booking rules, validation (Yup)
+- `src/domain` — types, Temporal date helpers, booking rules, validation (Zod)
 - `src/api` — fake API and fixtures
 - `src/hooks` — data loading and filtering
-- `src/components` — UI (EventForm uses Formik + Yup)
+- `src/components` — UI (EventForm uses React Hook Form + Zod)
 - `src/app` — App shell and view routing
 - `src/test` — test helpers and fixtures
 

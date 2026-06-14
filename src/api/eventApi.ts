@@ -45,6 +45,9 @@ export function updateEvent(id: string, draft: EventDraft): Promise<EventRecord>
   if (index === -1) {
     return Promise.reject(new Error(`Event ${id} not found`))
   }
+  if (draft.capacity < store[index].booked) {
+    return Promise.reject(new Error('Capacity cannot be below booked attendees'))
+  }
   const updated: EventRecord = { ...store[index], ...draft }
   store = store.map((event) => (event.id === id ? updated : event))
   return delay(clone([updated])[0])

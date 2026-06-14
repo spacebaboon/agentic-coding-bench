@@ -67,12 +67,24 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
     register,
     handleSubmit: submitForm,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues>({
     defaultValues: toFormValues(initialEvent),
     resolver: (values) => {
       const result = eventValidationSchema.safeParse(values)
       if (result.success) {
+        if (initialEvent && Number(result.data.capacity) < initialEvent.booked) {
+          return {
+            values: {},
+            errors: {
+              capacity: {
+                type: 'min',
+                message: 'Capacity cannot be below booked attendees',
+              },
+            },
+          }
+        }
         return { values: result.data, errors: {} }
       }
 
@@ -112,7 +124,12 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
           }
         : undefined,
     }
-    await onSubmit(draft)
+    try {
+      await onSubmit(draft)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Could not save event'
+      setError('root', { type: 'submit', message })
+    }
   }
 
   return (
@@ -122,6 +139,12 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
       aria-label={isEdit ? 'Edit event' : 'Create event'}
       onSubmit={submitForm(handleSubmit)}
     >
+      {errors.root && (
+        <p className="app__error" role="alert">
+          {errors.root.message}
+        </p>
+      )}
+
       <label className="field" htmlFor="title">
         <span>Title</span>
         <input id="title" type="text" {...register('title')} />
@@ -184,7 +207,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
 
         <label className="field" htmlFor="capacity">
           <span>Capacity</span>
-          <input id="capacity" type="number" min={1} {...register('capacity')} />
+          <input id="capacity" type="number" min={Math.max(1, initialEvent?.booked ?? 1)} {...register('capacity')} />
           {errors.capacity && <p className="field__error">{errors.capacity.message}</p>}
         </label>
       </div>
