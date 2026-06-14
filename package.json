@@ -16,11 +16,9 @@
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
     "dayjs": "^1.11.21",
-    "formik": "^2.4.9",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-hook-form": "^7.79.0",
-    "yup": "^1.7.1",
     "zod": "^4.4.3"
   },
   "devDependencies": {

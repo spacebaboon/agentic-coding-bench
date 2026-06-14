@@ -8,6 +8,17 @@ function fillField(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
 
+function fillValidEvent() {
+  fillField('Title', 'Launch Party')
+  fillField('Description', 'A celebration')
+  fillField('Category', 'workshop')
+  fillField('Timezone', 'Europe/London')
+  fillField('Starts', '2026-05-10T09:00')
+  fillField('Ends', '2026-05-10T17:00')
+  fillField('Booking opens', '2026-05-01T09:00')
+  fillField('Capacity', '30')
+}
+
 describe('EventForm', () => {
   it('renders the create form with empty fields', () => {
     renderWithProviders(<EventForm onSubmit={vi.fn()} />)
@@ -35,14 +46,7 @@ describe('EventForm', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined)
     renderWithProviders(<EventForm onSubmit={onSubmit} />)
 
-    fillField('Title', 'Launch Party')
-    fillField('Description', 'A celebration')
-    fillField('Category', 'workshop')
-    fillField('Timezone', 'Europe/London')
-    fillField('Starts', '2026-05-10T09:00')
-    fillField('Ends', '2026-05-10T17:00')
-    fillField('Booking opens', '2026-05-01T09:00')
-    fillField('Capacity', '30')
+    fillValidEvent()
 
     fireEvent.click(screen.getByRole('button', { name: 'Create event' }))
 
@@ -63,5 +67,33 @@ describe('EventForm', () => {
     renderWithProviders(<EventForm initialEvent={makeEvent({ title: 'Existing' })} onSubmit={vi.fn()} />)
     expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Existing')
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy()
+  })
+
+  it('validates date ordering rules', async () => {
+    const onSubmit = vi.fn()
+    renderWithProviders(<EventForm onSubmit={onSubmit} />)
+
+    fillValidEvent()
+    fillField('Ends', '2026-05-10T08:00')
+    fillField('Booking opens', '2026-05-10T10:00')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    expect(await screen.findByText('End must be after the start')).toBeTruthy()
+    expect(await screen.findByText('Booking must open before the event starts')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('validates capacity constraints', async () => {
+    const onSubmit = vi.fn()
+    renderWithProviders(<EventForm onSubmit={onSubmit} />)
+
+    fillValidEvent()
+    fillField('Capacity', '0')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    expect(await screen.findByText('Capacity must be at least 1')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 })
