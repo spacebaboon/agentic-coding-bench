@@ -241,6 +241,36 @@ body {
   gap: 16px;
 }
 
+.event-form__section {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.event-form__section legend {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.recurrence-preview {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.recurrence-preview p {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.recurrence-preview ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .primary-button {
   background: var(--accent);
   color: var(--accent-text);

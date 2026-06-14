@@ -23,7 +23,7 @@ describe('EventForm', () => {
   it('renders the create form with empty fields', () => {
     renderWithProviders(<EventForm onSubmit={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Create event' })).toBeTruthy()
-    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('')
+    expect(screen.getByLabelText('Title')).toHaveValue('')
   })
 
   it('shows validation errors when submitting an empty form', async () => {
@@ -60,12 +60,52 @@ describe('EventForm', () => {
       endsAt: '2026-05-10T16:00:00.000Z',
       bookingOpensAt: '2026-05-01T08:00:00.000Z',
       capacity: 30,
+      recurrence: undefined,
     })
   })
 
+  it('submits weekly recurrence settings', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    renderWithProviders(<EventForm onSubmit={onSubmit} />)
+
+    fillValidEvent()
+    fireEvent.click(screen.getByLabelText('Repeat weekly'))
+    fillField('Repeat every', '2')
+    fillField('Occurrences', '6')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create event' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      recurrence: { frequency: 'weekly', intervalWeeks: 2, count: 6 },
+    })
+  })
+
+  it('shows weekly recurrence preview dates', async () => {
+    renderWithProviders(<EventForm onSubmit={vi.fn()} />)
+
+    fillValidEvent()
+    fireEvent.click(screen.getByLabelText('Repeat weekly'))
+
+    expect(await screen.findByText('Weekly, 4 occurrences')).toBeTruthy()
+    expect(await screen.findByText('Sun, May 10, 2026 · 09:00')).toBeTruthy()
+    expect(await screen.findByText('Sun, May 17, 2026 · 09:00')).toBeTruthy()
+  })
+
   it('pre-fills the form when editing an existing event', () => {
-    renderWithProviders(<EventForm initialEvent={makeEvent({ title: 'Existing' })} onSubmit={vi.fn()} />)
-    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Existing')
+    renderWithProviders(
+      <EventForm
+        initialEvent={makeEvent({
+          title: 'Existing',
+          recurrence: { frequency: 'weekly', intervalWeeks: 2, count: 5 },
+        })}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(screen.getByLabelText('Title')).toHaveValue('Existing')
+    expect(screen.getByLabelText('Repeat weekly')).toBeChecked()
+    expect(screen.getByLabelText('Repeat every')).toHaveValue(2)
+    expect(screen.getByLabelText('Occurrences')).toHaveValue(5)
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeTruthy()
   })
 

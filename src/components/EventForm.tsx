@@ -5,12 +5,13 @@
  * timezone and converted to UTC instants on submit. The public props
  * (`initialEvent`, `onSubmit`, `onCancel`) are the component's contract.
  */
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { EVENT_CATEGORIES } from '../domain/eventTypes'
 import type { EventCategory, EventDraft, EventRecord } from '../domain/eventTypes'
 import { eventValidationSchema } from '../domain/validation'
 import type { EventFormValues } from '../domain/validation'
 import { fromLocalInputValue, toLocalInputValue } from '../domain/dateUtils'
+import { formatRecurrencePreview, formatRecurrenceSummary } from '../domain/recurrence'
 
 const TIMEZONES = [
   'Europe/London',
@@ -40,6 +41,9 @@ function toFormValues(event: EventRecord | undefined): EventFormValues {
       endsAt: '',
       bookingOpensAt: '',
       capacity: '',
+      recurrenceEnabled: false,
+      recurrenceIntervalWeeks: '1',
+      recurrenceCount: '4',
     }
   }
   return {
@@ -51,6 +55,9 @@ function toFormValues(event: EventRecord | undefined): EventFormValues {
     endsAt: toLocalInputValue(event.endsAt, event.timezone),
     bookingOpensAt: toLocalInputValue(event.bookingOpensAt, event.timezone),
     capacity: String(event.capacity),
+    recurrenceEnabled: Boolean(event.recurrence),
+    recurrenceIntervalWeeks: String(event.recurrence?.intervalWeeks ?? 1),
+    recurrenceCount: String(event.recurrence?.count ?? 4),
   }
 }
 
@@ -59,6 +66,7 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
   const {
     register,
     handleSubmit: submitForm,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues>({
     defaultValues: toFormValues(initialEvent),
@@ -83,6 +91,8 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
       }
     },
   })
+  const values = useWatch({ control })
+  const recurrencePreview = getRecurrencePreview(values)
 
   async function handleSubmit(values: EventFormValues) {
     const draft: EventDraft = {
@@ -94,6 +104,13 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
       endsAt: fromLocalInputValue(values.endsAt, values.timezone),
       bookingOpensAt: fromLocalInputValue(values.bookingOpensAt, values.timezone),
       capacity: Number(values.capacity),
+      recurrence: values.recurrenceEnabled
+        ? {
+            frequency: 'weekly',
+            intervalWeeks: Number(values.recurrenceIntervalWeeks),
+            count: Number(values.recurrenceCount),
+          }
+        : undefined,
     }
     await onSubmit(draft)
   }
@@ -172,6 +189,51 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
         </label>
       </div>
 
+      <fieldset className="event-form__section">
+        <legend>Recurrence</legend>
+        <label className="field field--inline" htmlFor="recurrenceEnabled">
+          <input id="recurrenceEnabled" type="checkbox" {...register('recurrenceEnabled')} />
+          <span>Repeat weekly</span>
+        </label>
+
+        {values.recurrenceEnabled && (
+          <>
+            <div className="field-row">
+              <label className="field" htmlFor="recurrenceIntervalWeeks">
+                <span>Repeat every</span>
+                <input
+                  id="recurrenceIntervalWeeks"
+                  type="number"
+                  min={1}
+                  max={52}
+                  {...register('recurrenceIntervalWeeks')}
+                />
+                {errors.recurrenceIntervalWeeks && (
+                  <p className="field__error">{errors.recurrenceIntervalWeeks.message}</p>
+                )}
+              </label>
+
+              <label className="field" htmlFor="recurrenceCount">
+                <span>Occurrences</span>
+                <input id="recurrenceCount" type="number" min={2} max={52} {...register('recurrenceCount')} />
+                {errors.recurrenceCount && <p className="field__error">{errors.recurrenceCount.message}</p>}
+              </label>
+            </div>
+
+            {recurrencePreview.length > 0 && (
+              <div className="recurrence-preview">
+                <p>{formatRecurrenceSummary(recurrencePreview[0].recurrence)}</p>
+                <ul>
+                  {recurrencePreview.map((item) => (
+                    <li key={item.instant}>{item.label}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </fieldset>
+
       <div className="event-form__actions">
         {onCancel && (
           <button type="button" className="link-button" onClick={onCancel}>
@@ -184,4 +246,47 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
       </div>
     </form>
   )
+}
+
+function getRecurrencePreview(values: Partial<EventFormValues>) {
+  if (!values.recurrenceEnabled || !values.startsAt || !values.timezone) return []
+
+  const recurrence = {
+    frequency: 'weekly' as const,
+    intervalWeeks: Number(values.recurrenceIntervalWeeks ?? ''),
+    count: Number(values.recurrenceCount ?? ''),
+  }
+  if (
+    !Number.isInteger(recurrence.intervalWeeks) ||
+    recurrence.intervalWeeks < 1 ||
+    !Number.isInteger(recurrence.count) ||
+    recurrence.count < 1
+  ) {
+    return []
+  }
+
+  try {
+    const startsAt = fromLocalInputValue(values.startsAt, values.timezone)
+    const event = {
+      id: 'preview',
+      title: '',
+      description: '',
+      category: 'workshop' as EventCategory,
+      startsAt,
+      endsAt: startsAt,
+      timezone: values.timezone,
+      capacity: 1,
+      booked: 0,
+      bookingOpensAt: startsAt,
+      recurrence,
+    }
+
+    return formatRecurrencePreview(event).map((label, index) => ({
+      instant: `${startsAt}-${index}`,
+      label,
+      recurrence,
+    }))
+  } catch {
+    return []
+  }
 }

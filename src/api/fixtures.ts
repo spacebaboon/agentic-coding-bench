@@ -22,6 +22,7 @@ export const seedEvents: readonly EventRecord[] = [
     capacity: 30,
     booked: 12,
     bookingOpensAt: '2026-05-01T09:00:00.000Z',
+    recurrence: { frequency: 'weekly', intervalWeeks: 1, count: 4 },
   },
   {
     id: 'evt-ts-deep-dive',

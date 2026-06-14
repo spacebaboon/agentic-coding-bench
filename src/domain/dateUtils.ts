@@ -18,6 +18,10 @@ export function parseInstant(value: Date | string): Temporal.Instant {
   return Temporal.Instant.from(value instanceof Date ? value.toISOString() : value)
 }
 
+export function compareIsoInstants(aIso: string, bIso: string): number {
+  return Temporal.Instant.compare(parseIso(aIso), parseIso(bIso))
+}
+
 function zonedDateTime(iso: string, tz: string): Temporal.ZonedDateTime {
   return parseIso(iso).toZonedDateTimeISO(tz)
 }

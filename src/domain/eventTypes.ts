@@ -18,6 +18,14 @@ export const EVENT_CATEGORIES: readonly EventCategory[] = [
   'meetup',
 ]
 
+export interface WeeklyRecurrence {
+  frequency: 'weekly'
+  /** Number of weeks between occurrences. */
+  intervalWeeks: number
+  /** Total occurrences, including the first event date. */
+  count: number
+}
+
 export interface EventRecord {
   id: string
   title: string
@@ -35,6 +43,7 @@ export interface EventRecord {
   booked: number
   /** UTC instant from which booking is allowed. */
   bookingOpensAt: string
+  recurrence?: WeeklyRecurrence
 }
 
 /**
@@ -50,4 +59,5 @@ export interface EventDraft {
   timezone: string
   capacity: number
   bookingOpensAt: string
+  recurrence?: WeeklyRecurrence
 }

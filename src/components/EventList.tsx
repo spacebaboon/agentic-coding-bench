@@ -1,6 +1,7 @@
 import type { EventRecord } from '../domain/eventTypes'
 import { getBookingState } from '../domain/bookingRules'
 import { formatDateRange, formatDuration } from '../domain/dateUtils'
+import { formatRecurrencePreview, formatRecurrenceSummary } from '../domain/recurrence'
 import { BookingSummary } from './BookingSummary'
 
 interface EventListProps {
@@ -28,6 +29,7 @@ export function EventList({
         const state = getBookingState(event, now)
         const canBook = state.status === 'open' && state.isOpenNow
         const isPending = pendingBookingId === event.id
+        const recurrencePreview = formatRecurrencePreview(event)
 
         return (
           <li key={event.id} className="event-card" data-event-id={event.id}>
@@ -57,7 +59,24 @@ export function EventList({
                   {event.booked} / {event.capacity}
                 </dd>
               </div>
+              {event.recurrence && (
+                <div>
+                  <dt>Recurrence</dt>
+                  <dd>{formatRecurrenceSummary(event.recurrence)}</dd>
+                </div>
+              )}
             </dl>
+
+            {event.recurrence && recurrencePreview.length > 0 && (
+              <div className="recurrence-preview">
+                <p>Upcoming dates</p>
+                <ul>
+                  {recurrencePreview.map((date) => (
+                    <li key={date}>{date}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <BookingSummary event={event} now={now} />
 

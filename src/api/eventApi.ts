@@ -12,7 +12,7 @@ let store: EventRecord[] = clone(seedEvents)
 let nextId = 1
 
 function clone(events: readonly EventRecord[]): EventRecord[] {
-  return events.map((event) => ({ ...event }))
+  return events.map((event) => ({ ...event, recurrence: event.recurrence ? { ...event.recurrence } : undefined }))
 }
 
 function delay<T>(value: T): Promise<T> {
@@ -31,13 +31,13 @@ export function listEvents(): Promise<EventRecord[]> {
 
 export function getEvent(id: string): Promise<EventRecord | undefined> {
   const found = store.find((event) => event.id === id)
-  return delay(found ? { ...found } : undefined)
+  return delay(found ? clone([found])[0] : undefined)
 }
 
 export function createEvent(draft: EventDraft): Promise<EventRecord> {
   const event: EventRecord = { id: generateId(), booked: 0, ...draft }
   store = [...store, event]
-  return delay({ ...event })
+  return delay(clone([event])[0])
 }
 
 export function updateEvent(id: string, draft: EventDraft): Promise<EventRecord> {
@@ -47,12 +47,12 @@ export function updateEvent(id: string, draft: EventDraft): Promise<EventRecord>
   }
   const updated: EventRecord = { ...store[index], ...draft }
   store = store.map((event) => (event.id === id ? updated : event))
-  return delay({ ...updated })
+  return delay(clone([updated])[0])
 }
 
 /**
  * Book a single seat. Runs the same submit-time guard the real backend would,
- * which is why the UI's "looks bookable" state and this call can disagree.
+ * keeping client-side availability and backend-style validation aligned.
  */
 export function bookEvent(id: string, now: Date = new Date()): Promise<EventRecord> {
   const event = store.find((candidate) => candidate.id === id)
@@ -66,7 +66,7 @@ export function bookEvent(id: string, now: Date = new Date()): Promise<EventReco
   }
   const updated: EventRecord = { ...event, booked: event.booked + 1 }
   store = store.map((candidate) => (candidate.id === id ? updated : candidate))
-  return delay({ ...updated })
+  return delay(clone([updated])[0])
 }
 
 /** Reset the in-memory store back to the seed data. Used by tests. */

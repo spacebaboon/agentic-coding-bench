@@ -23,6 +23,14 @@ function capacityValue(value: string): number | null {
   return Number.isNaN(capacity) ? null : capacity
 }
 
+function addNumericFieldIssue(
+  ctx: z.RefinementCtx,
+  field: 'recurrenceIntervalWeeks' | 'recurrenceCount',
+  message: string,
+) {
+  ctx.addIssue({ code: 'custom', path: [field], message })
+}
+
 export const eventValidationSchema = z
   .object({
     title: z
@@ -40,6 +48,9 @@ export const eventValidationSchema = z
     startsAt: z.string().min(1, 'Start date is required'),
     endsAt: z.string().min(1, 'End date is required'),
     bookingOpensAt: z.string().min(1, 'Booking-open date is required'),
+    recurrenceEnabled: z.boolean(),
+    recurrenceIntervalWeeks: z.string(),
+    recurrenceCount: z.string(),
     capacity: z
       .string()
       .min(1, 'Capacity is required')
@@ -56,6 +67,35 @@ export const eventValidationSchema = z
         const capacity = capacityValue(value)
         return capacity === null || capacity <= 10000
       }, 'Capacity must be at most 10000'),
+  })
+  .superRefine((values, ctx) => {
+    if (!values.recurrenceEnabled) return
+
+    const interval = capacityValue(values.recurrenceIntervalWeeks)
+    if (values.recurrenceIntervalWeeks === '') {
+      addNumericFieldIssue(ctx, 'recurrenceIntervalWeeks', 'Repeat interval is required')
+    } else if (interval === null) {
+      addNumericFieldIssue(ctx, 'recurrenceIntervalWeeks', 'Repeat interval must be a number')
+    } else if (!Number.isInteger(interval)) {
+      addNumericFieldIssue(ctx, 'recurrenceIntervalWeeks', 'Repeat interval must be a whole number')
+    } else if (interval < 1) {
+      addNumericFieldIssue(ctx, 'recurrenceIntervalWeeks', 'Repeat interval must be at least 1')
+    } else if (interval > 52) {
+      addNumericFieldIssue(ctx, 'recurrenceIntervalWeeks', 'Repeat interval must be at most 52')
+    }
+
+    const count = capacityValue(values.recurrenceCount)
+    if (values.recurrenceCount === '') {
+      addNumericFieldIssue(ctx, 'recurrenceCount', 'Occurrence count is required')
+    } else if (count === null) {
+      addNumericFieldIssue(ctx, 'recurrenceCount', 'Occurrence count must be a number')
+    } else if (!Number.isInteger(count)) {
+      addNumericFieldIssue(ctx, 'recurrenceCount', 'Occurrence count must be a whole number')
+    } else if (count < 2) {
+      addNumericFieldIssue(ctx, 'recurrenceCount', 'Occurrence count must be at least 2')
+    } else if (count > 52) {
+      addNumericFieldIssue(ctx, 'recurrenceCount', 'Occurrence count must be at most 52')
+    }
   })
   .refine(
     (values) => {

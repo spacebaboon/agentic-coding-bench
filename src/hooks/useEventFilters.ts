@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react'
 import type { BookingStatus, EventCategory, EventRecord } from '../domain/eventTypes'
 import { getBookingState } from '../domain/bookingRules'
-import { parseIso } from '../domain/dateUtils'
+import { compareIsoInstants } from '../domain/dateUtils'
 
 export type StatusFilter = BookingStatus | 'all'
 export type CategoryFilter = EventCategory | 'all'
@@ -62,8 +62,7 @@ export function useEventFilters(events: EventRecord[], now: Date = new Date()): 
       })
       .sort(
         (a, b) =>
-          parseIso(a.startsAt).valueOf() - parseIso(b.startsAt).valueOf() ||
-          a.title.localeCompare(b.title),
+          compareIsoInstants(a.startsAt, b.startsAt) || a.title.localeCompare(b.title),
       )
   }, [events, filters, now])
 
