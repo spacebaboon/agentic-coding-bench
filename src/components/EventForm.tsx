@@ -137,20 +137,20 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
     >
       <label className="field" htmlFor="title">
         <span>Title</span>
-        <input id="title" type="text" {...register('title')} />
-        {errors.title && <p className="field__error">{errors.title.message}</p>}
+        <input id="title" type="text" {...register('title')} aria-describedby={errors.title ? 'title-err' : undefined} />
+        {errors.title && <p id="title-err" className="field__error" role="alert">{errors.title.message}</p>}
       </label>
 
       <label className="field" htmlFor="description">
         <span>Description</span>
-        <textarea id="description" rows={3} {...register('description')} />
-        {errors.description && <p className="field__error">{errors.description.message}</p>}
+        <textarea id="description" rows={3} {...register('description')} aria-describedby={errors.description ? 'description-err' : undefined} />
+        {errors.description && <p id="description-err" className="field__error" role="alert">{errors.description.message}</p>}
       </label>
 
       <div className="field-row">
         <label className="field" htmlFor="category">
           <span>Category</span>
-          <select id="category" {...register('category')}>
+          <select id="category" {...register('category')} aria-describedby={errors.category ? 'category-err' : undefined}>
             <option value="">Select a category</option>
             {EVENT_CATEGORIES.map((category) => (
               <option key={category} value={category}>
@@ -158,54 +158,55 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
               </option>
             ))}
           </select>
-          {errors.category && <p className="field__error">{errors.category.message}</p>}
+          {errors.category && <p id="category-err" className="field__error" role="alert">{errors.category.message}</p>}
         </label>
 
         <label className="field" htmlFor="timezone">
           <span>Timezone</span>
-          <select id="timezone" {...register('timezone')}>
+          <select id="timezone" {...register('timezone')} aria-describedby={errors.timezone ? 'timezone-err' : undefined}>
             {TIMEZONES.map((zone) => (
               <option key={zone} value={zone}>
                 {zone}
               </option>
             ))}
           </select>
-          {errors.timezone && <p className="field__error">{errors.timezone.message}</p>}
+          {errors.timezone && <p id="timezone-err" className="field__error" role="alert">{errors.timezone.message}</p>}
         </label>
       </div>
 
       <div className="field-row">
         <label className="field" htmlFor="startsAt">
           <span>Starts</span>
-          <input id="startsAt" type="datetime-local" {...register('startsAt')} />
-          {errors.startsAt && <p className="field__error">{errors.startsAt.message}</p>}
+          <input id="startsAt" type="datetime-local" {...register('startsAt')} aria-describedby={errors.startsAt ? 'startsAt-err' : undefined} />
+          {errors.startsAt && <p id="startsAt-err" className="field__error" role="alert">{errors.startsAt.message}</p>}
         </label>
 
         <label className="field" htmlFor="endsAt">
           <span>Ends</span>
-          <input id="endsAt" type="datetime-local" {...register('endsAt')} />
-          {errors.endsAt && <p className="field__error">{errors.endsAt.message}</p>}
+          <input id="endsAt" type="datetime-local" {...register('endsAt')} aria-describedby={errors.endsAt ? 'endsAt-err' : undefined} />
+          {errors.endsAt && <p id="endsAt-err" className="field__error" role="alert">{errors.endsAt.message}</p>}
         </label>
       </div>
 
       <div className="field-row">
         <label className="field" htmlFor="bookingOpensAt">
           <span>Booking opens</span>
-          <input id="bookingOpensAt" type="datetime-local" {...register('bookingOpensAt')} />
-          {errors.bookingOpensAt && <p className="field__error">{errors.bookingOpensAt.message}</p>}
+          <input id="bookingOpensAt" type="datetime-local" {...register('bookingOpensAt')} aria-describedby={errors.bookingOpensAt ? 'bookingOpensAt-err' : undefined} />
+          {errors.bookingOpensAt && <p id="bookingOpensAt-err" className="field__error" role="alert">{errors.bookingOpensAt.message}</p>}
         </label>
 
         <label className="field" htmlFor="capacity">
           <span>Capacity</span>
-          <input id="capacity" type="number" min={1} {...register('capacity')} />
-          {errors.capacity && <p className="field__error">{errors.capacity.message}</p>}
+          <input id="capacity" type="number" min={1} {...register('capacity')} aria-describedby={errors.capacity ? 'capacity-err' : undefined} />
+          {errors.capacity && <p id="capacity-err" className="field__error" role="alert">{errors.capacity.message}</p>}
         </label>
       </div>
 
       <fieldset className="field-row">
+        <legend className="sr-only">Recurrence</legend>
         <label className="field" htmlFor="recurrenceFrequency">
           <span>Recurrence</span>
-          <select id="recurrenceFrequency" {...register('recurrenceFrequency')}>
+          <select id="recurrenceFrequency" {...register('recurrenceFrequency')} aria-describedby={errors.recurrenceFrequency ? 'recurrenceFrequency-err' : undefined}>
             <option value="">None (one-time event)</option>
             {RECURRENCE_FREQUENCIES.map((freq) => (
               <option key={freq} value={freq}>
@@ -214,16 +215,16 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
             ))}
           </select>
           {errors.recurrenceFrequency && (
-            <p className="field__error">{errors.recurrenceFrequency.message}</p>
+            <p id="recurrenceFrequency-err" className="field__error" role="alert">{errors.recurrenceFrequency.message}</p>
           )}
         </label>
 
         {showRecurrence && (
           <label className="field" htmlFor="recurrenceEndsAt">
-            <span>Ends (optional)</span>
-            <input id="recurrenceEndsAt" type="datetime-local" {...register('recurrenceEndsAt')} />
+            <span>Recurrence ends (optional)</span>
+            <input id="recurrenceEndsAt" type="datetime-local" {...register('recurrenceEndsAt')} aria-describedby={errors.recurrenceEndsAt ? 'recurrenceEndsAt-err' : undefined} />
             {errors.recurrenceEndsAt && (
-              <p className="field__error">{errors.recurrenceEndsAt.message}</p>
+              <p id="recurrenceEndsAt-err" className="field__error" role="alert">{errors.recurrenceEndsAt.message}</p>
             )}
           </label>
         )}

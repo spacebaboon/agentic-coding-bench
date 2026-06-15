@@ -151,8 +151,7 @@ export function formatRecurrence(recurrence: RecurrenceSettings, tz: string): st
         : 'Monthly'
   if (!recurrence.endsAt) return freqLabel
   const end = Temporal.Instant.from(recurrence.endsAt).toZonedDateTimeISO(tz)
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-  return `${freqLabel} until ${months[end.month - 1]} ${end.year}`
+  return `${freqLabel} until ${MONTH_NAMES[end.month - 1]} ${end.year}`
 }
 
 /**

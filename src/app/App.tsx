@@ -21,15 +21,23 @@ export default function App() {
     view.name === 'edit' ? events.find((event) => event.id === view.eventId) : undefined
 
   async function handleCreate(draft: EventDraft) {
-    await createEvent(draft)
-    setFeedback('Event created')
-    setView(LIST_VIEW)
+    try {
+      await createEvent(draft)
+      setFeedback('Event created')
+      setView(LIST_VIEW)
+    } catch {
+      setFeedback('Failed to create event')
+    }
   }
 
   async function handleUpdate(id: string, draft: EventDraft) {
-    await updateEvent(id, draft)
-    setFeedback('Event updated')
-    setView(LIST_VIEW)
+    try {
+      await updateEvent(id, draft)
+      setFeedback('Event updated')
+      setView(LIST_VIEW)
+    } catch {
+      setFeedback('Failed to update event')
+    }
   }
 
   async function handleBook(event: EventRecord) {
@@ -81,7 +89,7 @@ export default function App() {
           />
 
           {isLoading && <p className="app__loading">Loading events…</p>}
-          {error && <p className="app__error">{error}</p>}
+          {error && <p className="app__error" role="alert">{error}</p>}
           {!isLoading && !error && (
             <EventList
               events={filters.visibleEvents}

@@ -3,6 +3,7 @@ import { Temporal } from '@js-temporal/polyfill'
 import {
   durationMinutes,
   formatDateRange,
+  formatDateTime,
   formatDuration,
   formatRecurrence,
   fromLocalInputValue,
@@ -21,6 +22,12 @@ describe('dateUtils', () => {
     )
     // London is BST (UTC+1) in May.
     expect(text).toBe('Sun, May 10, 2026 · 09:00–17:00')
+  })
+
+  it('formats a full date/time string for the given timezone', () => {
+    expect(
+      formatDateTime('2026-05-10T08:00:00.000Z', 'Europe/London'),
+    ).toBe('Sun, May 10, 2026 · 09:00')
   })
 
   it('computes duration in minutes and a compact label', () => {

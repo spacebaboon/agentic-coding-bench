@@ -4,13 +4,23 @@
  * `datetime-local` strings (wall-clock time in the chosen timezone) before
  * they are converted to UTC instants on submit.
  */
+import { Temporal } from '@js-temporal/polyfill'
 import { z } from 'zod'
 import { EVENT_CATEGORIES, RECURRENCE_FREQUENCIES } from './eventTypes'
 
-function localToMillis(value: string | undefined): number | null {
+function localToMillis(value: string | undefined, tz: string): number | null {
   if (!value) return null
-  const ms = new Date(value).getTime()
-  return Number.isNaN(ms) ? null : ms
+  try {
+    const [datePart, timePart] = value.split('T')
+    const [year, month, day] = datePart.split('-').map(Number)
+    const [hour, minute] = timePart.split(':').map(Number)
+    return Temporal.ZonedDateTime.from(
+      { year, month, day, hour, minute, timeZone: tz },
+      { disambiguation: 'later' },
+    ).epochMilliseconds
+  } catch {
+    return null
+  }
 }
 
 export const eventValidationSchema = z
@@ -52,8 +62,8 @@ export const eventValidationSchema = z
   })
   .refine(
     (data) => {
-      const start = localToMillis(data.startsAt)
-      const end = localToMillis(data.endsAt)
+      const start = localToMillis(data.startsAt, data.timezone)
+      const end = localToMillis(data.endsAt, data.timezone)
       if (start === null || end === null) return true
       return end > start
     },
@@ -61,8 +71,8 @@ export const eventValidationSchema = z
   )
   .refine(
     (data) => {
-      const start = localToMillis(data.startsAt)
-      const opens = localToMillis(data.bookingOpensAt)
+      const start = localToMillis(data.startsAt, data.timezone)
+      const opens = localToMillis(data.bookingOpensAt, data.timezone)
       if (start === null || opens === null) return true
       return opens <= start
     },
@@ -71,8 +81,8 @@ export const eventValidationSchema = z
   .refine(
     (data) => {
       if (!data.recurrenceFrequency || !data.recurrenceEndsAt || !data.startsAt) return true
-      const end = localToMillis(data.recurrenceEndsAt)
-      const start = localToMillis(data.startsAt)
+      const end = localToMillis(data.recurrenceEndsAt, data.timezone)
+      const start = localToMillis(data.startsAt, data.timezone)
       if (end === null || start === null) return true
       return end >= start
     },
