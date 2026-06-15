@@ -58,4 +58,24 @@ describe('bookingRules', () => {
     expect(isWithinBookingWindow(event, new Date('2026-05-10T10:00:00.000Z'))).toBe(true)
     expect(isWithinBookingWindow(event, new Date('2026-03-01T10:00:00.000Z'))).toBe(false)
   })
+
+  it('allows booking an event that crosses UTC midnight while it is still running', () => {
+    const event = makeEvent({
+      startsAt: '2026-05-10T22:00:00.000Z',
+      endsAt: '2026-05-11T02:00:00.000Z',
+    })
+    const now = new Date('2026-05-11T00:30:00.000Z')
+    expect(getBookingState(event, now).status).toBe('open')
+    expect(() => assertBookable(event, now)).not.toThrow()
+  })
+
+  it('rejects booking after the event has ended, even on the same UTC day as start', () => {
+    const event = makeEvent({
+      startsAt: '2026-05-10T09:00:00.000Z',
+      endsAt: '2026-05-10T17:00:00.000Z',
+    })
+    expect(() =>
+      assertBookable(event, new Date('2026-05-10T18:00:00.000Z')),
+    ).toThrow('outside booking window')
+  })
 })

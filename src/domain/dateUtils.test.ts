@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { Temporal } from '@js-temporal/polyfill'
 import {
   durationMinutes,
   formatDateRange,
@@ -44,5 +45,13 @@ describe('dateUtils', () => {
     const iso = fromLocalInputValue(local, 'Europe/London')
     expect(iso).toBe('2026-05-10T08:00:00.000Z')
     expect(toLocalInputValue(iso, 'Europe/London')).toBe(local)
+  })
+
+  it('handles wall-clock times that fall in a DST spring-forward gap', () => {
+    // 2026-03-29 01:30 in London is inside the spring-forward gap
+    const iso = fromLocalInputValue('2026-03-29T01:30', 'Europe/London')
+    expect(() => Temporal.Instant.from(iso)).not.toThrow()
+    // The instant should be the post-gap interpretation (02:30 BST = 01:30 UTC)
+    expect(iso).toBe('2026-03-29T01:30:00.000Z')
   })
 })

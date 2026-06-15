@@ -100,14 +100,17 @@ export function fromLocalInputValue(localValue: string, tz: string): string {
   const [datePart, timePart] = localValue.split('T')
   const [year, month, day] = datePart.split('-').map(Number)
   const [hour, minute] = timePart.split(':').map(Number)
-  return Temporal.ZonedDateTime.from({
-    year,
-    month,
-    day,
-    hour,
-    minute,
-    timeZone: tz,
-  })
+  return Temporal.ZonedDateTime.from(
+    {
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      timeZone: tz,
+    },
+    { disambiguation: 'later' },
+  )
     .toInstant()
     .toString({ smallestUnit: 'millisecond' })
 }
