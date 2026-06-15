@@ -58,4 +58,16 @@ describe('bookingRules', () => {
     expect(isWithinBookingWindow(event, new Date('2026-05-10T10:00:00.000Z'))).toBe(true)
     expect(isWithinBookingWindow(event, new Date('2026-03-01T10:00:00.000Z'))).toBe(false)
   })
+
+  it('allows booking an event that crosses midnight while it is running', () => {
+    const event = makeEvent({
+      startsAt: '2026-07-04T23:00:00.000Z',
+      endsAt: '2026-07-05T01:00:00.000Z',
+      timezone: 'Europe/London',
+      bookingOpensAt: '2026-06-01T09:00:00.000Z',
+    })
+    const now = '2026-07-05T00:30:00.000Z'
+    expect(isWithinBookingWindow(event, now)).toBe(true)
+    expect(() => assertBookable(event, now)).not.toThrow()
+  })
 })

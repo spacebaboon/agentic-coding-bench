@@ -79,8 +79,8 @@ export function assertBookable(event: EventRecord, now: Date | string): void {
     throw new BookingError('outside booking window')
   }
 
-  const nowKey = toDateKey(target.toString(), 'UTC')
-  const lastBookableKey = toDateKey(event.startsAt, 'UTC')
+  const nowKey = toDateKey(target.toString(), event.timezone)
+  const lastBookableKey = toDateKey(event.endsAt, event.timezone)
   if (nowKey > lastBookableKey) {
     throw new BookingError('outside booking window')
   }
