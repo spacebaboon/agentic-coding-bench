@@ -5,13 +5,22 @@
  * timezone and converted to UTC instants on submit. The public props
  * (`initialEvent`, `onSubmit`, `onCancel`) are the component's contract.
  */
-import { useForm } from 'react-hook-form'
+import { useMemo } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { EVENT_CATEGORIES } from '../domain/eventTypes'
-import type { EventCategory, EventDraft, EventRecord } from '../domain/eventTypes'
+import {
+  EVENT_CATEGORIES,
+  RECURRENCE_FREQUENCIES,
+} from '../domain/eventTypes'
+import type { EventCategory, EventDraft, EventRecord, RecurrenceFrequency, RecurrenceSettings } from '../domain/eventTypes'
 import { eventValidationSchema } from '../domain/validation'
 import type { EventFormValues } from '../domain/validation'
-import { fromLocalInputValue, toLocalInputValue } from '../domain/dateUtils'
+import {
+  fromLocalInputValue,
+  generateOccurrences,
+  toDateKey,
+  toLocalInputValue,
+} from '../domain/dateUtils'
 
 const TIMEZONES = [
   'Europe/London',
@@ -41,6 +50,8 @@ function toFormValues(event: EventRecord | undefined): EventFormValues {
       endsAt: '',
       bookingOpensAt: '',
       capacity: '',
+      recurrenceFrequency: '',
+      recurrenceEndsAt: '',
     }
   }
   return {
@@ -52,6 +63,10 @@ function toFormValues(event: EventRecord | undefined): EventFormValues {
     endsAt: toLocalInputValue(event.endsAt, event.timezone),
     bookingOpensAt: toLocalInputValue(event.bookingOpensAt, event.timezone),
     capacity: String(event.capacity),
+    recurrenceFrequency: event.recurrence?.frequency ?? '',
+    recurrenceEndsAt: event.recurrence?.endsAt
+      ? toLocalInputValue(event.recurrence.endsAt, event.timezone)
+      : '',
   }
 }
 
@@ -61,13 +76,42 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<EventFormValues>({
     defaultValues: toFormValues(initialEvent),
     resolver: zodResolver(eventValidationSchema),
   })
 
+  const startsAt = useWatch({ control, name: 'startsAt' }) ?? ''
+  const endsAt = useWatch({ control, name: 'endsAt' }) ?? ''
+  const recurrenceFrequency = useWatch({ control, name: 'recurrenceFrequency' }) ?? ''
+  const recurrenceEndsAt = useWatch({ control, name: 'recurrenceEndsAt' }) ?? ''
+  const timezone = useWatch({ control, name: 'timezone' }) ?? ''
+
+  const occurrencePreview = useMemo(() => {
+    if (!recurrenceFrequency || !startsAt) return []
+    const startIso = fromLocalInputValue(startsAt, timezone)
+    const endIso = fromLocalInputValue(endsAt || startsAt, timezone)
+    const recurrence: RecurrenceSettings = {
+      frequency: recurrenceFrequency as RecurrenceFrequency,
+    }
+    if (recurrenceEndsAt) {
+      recurrence.endsAt = fromLocalInputValue(recurrenceEndsAt, timezone)
+    }
+    return generateOccurrences(startIso, endIso, recurrence, timezone, 5)
+  }, [startsAt, endsAt, recurrenceFrequency, recurrenceEndsAt, timezone])
+
   async function onFormSubmit(values: EventFormValues) {
+    const recurrence: RecurrenceSettings | undefined = values.recurrenceFrequency
+      ? {
+          frequency: values.recurrenceFrequency as RecurrenceFrequency,
+          endsAt: values.recurrenceEndsAt
+            ? fromLocalInputValue(values.recurrenceEndsAt, values.timezone)
+            : undefined,
+        }
+      : undefined
+
     const draft: EventDraft = {
       title: values.title.trim(),
       description: values.description.trim(),
@@ -77,9 +121,12 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
       endsAt: fromLocalInputValue(values.endsAt, values.timezone),
       bookingOpensAt: fromLocalInputValue(values.bookingOpensAt, values.timezone),
       capacity: Number(values.capacity),
+      recurrence,
     }
     await onSubmit(draft)
   }
+
+  const showRecurrence = recurrenceFrequency !== ''
 
   return (
     <form
@@ -154,6 +201,44 @@ export function EventForm({ initialEvent, onSubmit, onCancel }: EventFormProps) 
           {errors.capacity && <p className="field__error">{errors.capacity.message}</p>}
         </label>
       </div>
+
+      <fieldset className="field-row">
+        <label className="field" htmlFor="recurrenceFrequency">
+          <span>Recurrence</span>
+          <select id="recurrenceFrequency" {...register('recurrenceFrequency')}>
+            <option value="">None (one-time event)</option>
+            {RECURRENCE_FREQUENCIES.map((freq) => (
+              <option key={freq} value={freq}>
+                {freq === 'weekly' ? 'Weekly' : freq === 'biweekly' ? 'Biweekly' : 'Monthly'}
+              </option>
+            ))}
+          </select>
+          {errors.recurrenceFrequency && (
+            <p className="field__error">{errors.recurrenceFrequency.message}</p>
+          )}
+        </label>
+
+        {showRecurrence && (
+          <label className="field" htmlFor="recurrenceEndsAt">
+            <span>Ends (optional)</span>
+            <input id="recurrenceEndsAt" type="datetime-local" {...register('recurrenceEndsAt')} />
+            {errors.recurrenceEndsAt && (
+              <p className="field__error">{errors.recurrenceEndsAt.message}</p>
+            )}
+          </label>
+        )}
+      </fieldset>
+
+      {showRecurrence && occurrencePreview.length > 0 && (
+        <div className="recurrence-preview">
+          <p className="recurrence-preview__heading">Upcoming occurrences:</p>
+          <ol className="recurrence-preview__list">
+            {occurrencePreview.map((occ, i) => (
+              <li key={i}>{toDateKey(occ.start, timezone)}</li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       <div className="event-form__actions">
         {onCancel && (

@@ -18,6 +18,20 @@ export const EVENT_CATEGORIES: readonly EventCategory[] = [
   'meetup',
 ]
 
+export type RecurrenceFrequency = 'weekly' | 'biweekly' | 'monthly'
+
+export const RECURRENCE_FREQUENCIES: readonly RecurrenceFrequency[] = [
+  'weekly',
+  'biweekly',
+  'monthly',
+]
+
+export interface RecurrenceSettings {
+  frequency: RecurrenceFrequency
+  /** UTC instant after which no new occurrences start. Omit for an open-ended series. */
+  endsAt?: string
+}
+
 export interface EventRecord {
   id: string
   title: string
@@ -35,6 +49,8 @@ export interface EventRecord {
   booked: number
   /** UTC instant from which booking is allowed. */
   bookingOpensAt: string
+  /** Recurrence settings for repeating events. Undefined for one-off events. */
+  recurrence?: RecurrenceSettings
 }
 
 /**
@@ -50,4 +66,5 @@ export interface EventDraft {
   timezone: string
   capacity: number
   bookingOpensAt: string
+  recurrence?: RecurrenceSettings
 }

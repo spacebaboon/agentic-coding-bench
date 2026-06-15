@@ -6,6 +6,7 @@
  * `datetime-local` form inputs.
  */
 import { Temporal } from '@js-temporal/polyfill'
+import type { RecurrenceFrequency, RecurrenceSettings } from './eventTypes'
 
 const WEEKDAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const MONTH_NAMES = [
@@ -90,6 +91,68 @@ export function isSameLocalDay(aIso: string, bIso: string, tz: string): boolean 
 export function toLocalInputValue(iso: string, tz: string): string {
   const zdt = toZDT(iso, tz)
   return `${zdt.year}-${pad(zdt.month)}-${pad(zdt.day)}T${pad(zdt.hour)}:${pad(zdt.minute)}`
+}
+
+/**
+ * Generate occurrence start/end pairs for a recurring event. Stops when
+ * `recurrence.endsAt` is exceeded or `maxCount` is reached (default 12).
+ */
+export function generateOccurrences(
+  firstStart: string,
+  firstEnd: string,
+  recurrence: RecurrenceSettings,
+  tz: string,
+  maxCount = 12,
+): Array<{ start: string; end: string }> {
+  const occurrences: Array<{ start: string; end: string }> = []
+  const durationMs =
+    Temporal.Instant.from(firstEnd).epochMilliseconds -
+    Temporal.Instant.from(firstStart).epochMilliseconds
+  let current = Temporal.Instant.from(firstStart).toZonedDateTimeISO(tz)
+
+  while (occurrences.length < maxCount) {
+    if (recurrence.endsAt) {
+      const limit = Temporal.Instant.from(recurrence.endsAt)
+      if (Temporal.Instant.compare(current.toInstant(), limit) > 0) break
+    }
+    const startStr = current.toInstant().toString({ smallestUnit: 'millisecond' })
+    const endStr = current
+      .toInstant()
+      .add({ milliseconds: durationMs })
+      .toString({ smallestUnit: 'millisecond' })
+    occurrences.push({ start: startStr, end: endStr })
+    current = advanceRecurrence(current, recurrence.frequency)
+  }
+
+  return occurrences
+}
+
+function advanceRecurrence(
+  zdt: Temporal.ZonedDateTime,
+  frequency: RecurrenceFrequency,
+): Temporal.ZonedDateTime {
+  switch (frequency) {
+    case 'weekly':
+      return zdt.add({ weeks: 1 })
+    case 'biweekly':
+      return zdt.add({ weeks: 2 })
+    case 'monthly':
+      return zdt.add({ months: 1 })
+  }
+}
+
+/** Human-readable recurrence label, e.g. "Weekly" or "Weekly until Jun 2026". */
+export function formatRecurrence(recurrence: RecurrenceSettings, tz: string): string {
+  const freqLabel =
+    recurrence.frequency === 'weekly'
+      ? 'Weekly'
+      : recurrence.frequency === 'biweekly'
+        ? 'Biweekly'
+        : 'Monthly'
+  if (!recurrence.endsAt) return freqLabel
+  const end = Temporal.Instant.from(recurrence.endsAt).toZonedDateTimeISO(tz)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  return `${freqLabel} until ${months[end.month - 1]} ${end.year}`
 }
 
 /**

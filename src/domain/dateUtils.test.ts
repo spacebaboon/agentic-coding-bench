@@ -4,7 +4,9 @@ import {
   durationMinutes,
   formatDateRange,
   formatDuration,
+  formatRecurrence,
   fromLocalInputValue,
+  generateOccurrences,
   isSameLocalDay,
   toDateKey,
   toLocalInputValue,
@@ -53,5 +55,75 @@ describe('dateUtils', () => {
     expect(() => Temporal.Instant.from(iso)).not.toThrow()
     // The instant should be the post-gap interpretation (02:30 BST = 01:30 UTC)
     expect(iso).toBe('2026-03-29T01:30:00.000Z')
+  })
+
+  it('generates weekly occurrences', () => {
+    const occs = generateOccurrences(
+      '2026-06-01T09:00:00.000Z',
+      '2026-06-01T10:00:00.000Z',
+      { frequency: 'weekly' },
+      'UTC',
+      4,
+    )
+    expect(occs).toHaveLength(4)
+    expect(occs[0]).toEqual({
+      start: '2026-06-01T09:00:00.000Z',
+      end: '2026-06-01T10:00:00.000Z',
+    })
+    expect(occs[1]).toEqual({
+      start: '2026-06-08T09:00:00.000Z',
+      end: '2026-06-08T10:00:00.000Z',
+    })
+    expect(occs[2]).toEqual({
+      start: '2026-06-15T09:00:00.000Z',
+      end: '2026-06-15T10:00:00.000Z',
+    })
+  })
+
+  it('stops generating occurrences at the recurrence end date', () => {
+    const occs = generateOccurrences(
+      '2026-06-01T09:00:00.000Z',
+      '2026-06-01T10:00:00.000Z',
+      { frequency: 'weekly', endsAt: '2026-06-10T00:00:00.000Z' },
+      'UTC',
+      12,
+    )
+    expect(occs).toHaveLength(2) // Jun 1 and Jun 8; Jun 15 exceeds the end
+  })
+
+  it('generates biweekly occurrences', () => {
+    const occs = generateOccurrences(
+      '2026-06-01T09:00:00.000Z',
+      '2026-06-01T10:00:00.000Z',
+      { frequency: 'biweekly' },
+      'UTC',
+      3,
+    )
+    expect(occs[1].start).toBe('2026-06-15T09:00:00.000Z')
+    expect(occs[2].start).toBe('2026-06-29T09:00:00.000Z')
+  })
+
+  it('generates monthly occurrences landing on the same day of month', () => {
+    const occs = generateOccurrences(
+      '2026-06-15T09:00:00.000Z',
+      '2026-06-15T10:00:00.000Z',
+      { frequency: 'monthly' },
+      'UTC',
+      3,
+    )
+    expect(occs[1].start).toBe('2026-07-15T09:00:00.000Z')
+    expect(occs[2].start).toBe('2026-08-15T09:00:00.000Z')
+  })
+
+  it('formats a recurrence label', () => {
+    expect(
+      formatRecurrence({ frequency: 'weekly' }, 'UTC'),
+    ).toBe('Weekly')
+    expect(
+      formatRecurrence(
+        { frequency: 'weekly', endsAt: '2026-06-30T00:00:00.000Z' },
+        'UTC',
+      ),
+    ).toBe('Weekly until Jun 2026')
   })
 })

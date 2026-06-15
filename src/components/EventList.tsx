@@ -1,6 +1,6 @@
 import type { EventRecord } from '../domain/eventTypes'
 import { getBookingState } from '../domain/bookingRules'
-import { formatDateRange, formatDuration } from '../domain/dateUtils'
+import { formatDateRange, formatDuration, formatRecurrence } from '../domain/dateUtils'
 import { BookingSummary } from './BookingSummary'
 
 interface EventListProps {
@@ -47,6 +47,12 @@ export function EventList({
                 <dt>Duration</dt>
                 <dd>{formatDuration(event.startsAt, event.endsAt)}</dd>
               </div>
+              {event.recurrence && (
+                <div>
+                  <dt>Recurrence</dt>
+                  <dd>{formatRecurrence(event.recurrence, event.timezone)}</dd>
+                </div>
+              )}
               <div>
                 <dt>Timezone</dt>
                 <dd>{event.timezone}</dd>

@@ -83,4 +83,20 @@ export const seedEvents: readonly EventRecord[] = [
     booked: 0,
     bookingOpensAt: '2026-08-01T09:00:00.000Z',
   },
+  {
+    id: 'evt-weekly-standup',
+    title: 'Weekly Team Standup',
+    description: 'Recurring weekly sync with the cross-functional team.',
+    category: 'meetup',
+    startsAt: '2026-06-22T08:00:00.000Z',
+    endsAt: '2026-06-22T08:30:00.000Z',
+    timezone: 'America/New_York',
+    capacity: 15,
+    booked: 8,
+    bookingOpensAt: '2026-06-01T09:00:00.000Z',
+    recurrence: {
+      frequency: 'weekly',
+      endsAt: '2026-08-24T08:00:00.000Z',
+    },
+  },
 ]

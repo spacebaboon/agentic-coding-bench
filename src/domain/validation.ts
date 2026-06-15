@@ -5,7 +5,7 @@
  * they are converted to UTC instants on submit.
  */
 import { z } from 'zod'
-import { EVENT_CATEGORIES } from './eventTypes'
+import { EVENT_CATEGORIES, RECURRENCE_FREQUENCIES } from './eventTypes'
 
 function localToMillis(value: string | undefined): number | null {
   if (!value) return null
@@ -42,6 +42,13 @@ export const eventValidationSchema = z
       .refine((val) => Number.isInteger(Number(val)), 'Capacity must be a whole number')
       .refine((val) => Number(val) >= 1, 'Capacity must be at least 1')
       .refine((val) => Number(val) <= 10000, 'Capacity must be at most 10000'),
+    recurrenceFrequency: z
+      .string()
+      .refine(
+        (val) => val === '' || (RECURRENCE_FREQUENCIES as readonly string[]).includes(val),
+        { message: 'Choose a valid frequency' },
+      ),
+    recurrenceEndsAt: z.string(),
   })
   .refine(
     (data) => {
@@ -61,6 +68,16 @@ export const eventValidationSchema = z
     },
     { message: 'Booking must open before the event starts', path: ['bookingOpensAt'] },
   )
+  .refine(
+    (data) => {
+      if (!data.recurrenceFrequency || !data.recurrenceEndsAt || !data.startsAt) return true
+      const end = localToMillis(data.recurrenceEndsAt)
+      const start = localToMillis(data.startsAt)
+      if (end === null || start === null) return true
+      return end >= start
+    },
+    { message: 'Recurrence end must be on or after the start date', path: ['recurrenceEndsAt'] },
+  )
 
 export interface EventFormValues {
   title: string
@@ -71,4 +88,6 @@ export interface EventFormValues {
   endsAt: string
   bookingOpensAt: string
   capacity: string
+  recurrenceFrequency: string
+  recurrenceEndsAt: string
 }
