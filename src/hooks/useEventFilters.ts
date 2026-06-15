@@ -62,7 +62,7 @@ export function useEventFilters(events: EventRecord[], now: Date = new Date()): 
       })
       .sort(
         (a, b) =>
-          parseIso(a.startsAt).valueOf() - parseIso(b.startsAt).valueOf() ||
+          parseIso(a.startsAt).epochMilliseconds - parseIso(b.startsAt).epochMilliseconds ||
           a.title.localeCompare(b.title),
       )
   }, [events, filters, now])
