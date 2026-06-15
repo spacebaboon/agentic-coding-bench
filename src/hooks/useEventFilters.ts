@@ -8,6 +8,8 @@ import type { BookingStatus, EventCategory, EventRecord } from '../domain/eventT
 import { getBookingState } from '../domain/bookingRules'
 import { parseIso } from '../domain/dateUtils'
 
+import { Temporal } from '@js-temporal/polyfill'
+
 export type StatusFilter = BookingStatus | 'all'
 export type CategoryFilter = EventCategory | 'all'
 
@@ -62,7 +64,7 @@ export function useEventFilters(events: EventRecord[], now: Date = new Date()): 
       })
       .sort(
         (a, b) =>
-          parseIso(a.startsAt).valueOf() - parseIso(b.startsAt).valueOf() ||
+          Temporal.Instant.compare(parseIso(a.startsAt), parseIso(b.startsAt)) ||
           a.title.localeCompare(b.title),
       )
   }, [events, filters, now])
